@@ -61,9 +61,9 @@ The application incorporates key software engineering metrics, concurrency contr
 ## 🛠️ Tech Stack
 
 ### Frontend
-- **Framework**: React 18 (Vite)
+- **Framework**: React 19 (Vite)
 - **State Management**: Redux Toolkit (`@reduxjs/toolkit`, `react-redux`)
-- **Routing**: React Router DOM v6
+- **Routing**: React Router DOM v7
 - **Styling**: Tailwind CSS + DaisyUI
 - **Data Visualization**: Chart.js (`chart.js`, `react-chartjs-2`)
 - **HTTP Client**: Axios (with `withCredentials: true`)
@@ -170,8 +170,8 @@ SMTP_FROM_EMAIL=your_email@gmail.com
 
 ### Step 1: Clone the Repository
 ```bash
-git clone https://github.com/Nasir499/Learning-Management-System-LMS-.git
-cd Learning-Management-System-LMS-
+git clone https://github.com/Nasir499/Learning-Management-System-LMS.git
+cd Learning-Management-System-LMS
 ```
 
 ### Step 2: Backend Setup
