@@ -31,7 +31,7 @@ function HomePage() {
                 </div>
 
                 <div className='w-full lg:w-1/2 flex items-center justify-center'>
-                    <img src={abc} alt="Description" className='max-w-xs sm:max-w-md lg:max-w-full rounded-lg shadow-[0_0_10px_black] object-contain' />
+                    <img src={abc} alt="Description" loading="eager" decoding="async" className='max-w-xs sm:max-w-md lg:max-w-full rounded-lg shadow-[0_0_10px_black] object-contain' />
                 </div>
 
             </div>

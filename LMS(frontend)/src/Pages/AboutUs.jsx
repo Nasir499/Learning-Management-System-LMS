@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useEffect,useState } from "react";
+
 import aboutMainImage from "../Assets/aboutMainImage.png";
 import apj from "../Assets/apj.png";
 import billGates from "../Assets/billGates.png";
@@ -71,6 +72,8 @@ function AboutUs() {
                         <img
                             src={aboutMainImage}
                             alt="About us illustration"
+                            loading="lazy"
+                            decoding="async"
                             className='drop-shadow-2xl max-h-44 md:max-h-60 object-contain pointer-events-none'
                             style={{
                                 filter: "drop-shadow(0px 10px 10px rgba(0,0,0,0.5))"
@@ -85,6 +88,8 @@ function AboutUs() {
                         <img
                             src={quotes[currentSlide].image}
                             alt={quotes[currentSlide].author}
+                            loading="lazy"
+                            decoding="async"
                             className="w-16 h-16 md:w-20 md:h-20 rounded-full border-2 border-gray-400 object-cover shadow-lg"
                         />
                         <p className='text-sm md:text-base text-gray-200 italic max-w-lg'>

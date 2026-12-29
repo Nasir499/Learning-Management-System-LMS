@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router-dom"
 
+import { optimizeCloudinaryUrl } from "../Helpers/imageOptimizer"
+
 function CourseCard({ data }) {
   const navigate = useNavigate()
   
@@ -18,8 +20,10 @@ function CourseCard({ data }) {
       <div className="overflow-hidden relative">
               <img
                 className="h-48 w-full rounded-t-lg object-cover group-hover:scale-105 transition-all ease-in-out duration-300"
-                src={data?.thumbnail?.secure_url}
+                src={optimizeCloudinaryUrl(data?.thumbnail?.secure_url, 600)}
                 alt={data?.title}
+                loading="lazy"
+                decoding="async"
               />
           <div className="p-4 space-y-2 text-white">
               <h2 className="text-xl font-bold text-yellow-500 line-clamp-2 group-hover:text-yellow-400 transition-colors">
