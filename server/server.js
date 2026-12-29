@@ -2,7 +2,7 @@ import { v2 } from "cloudinary";
 import app from "./app.js"
 import connectionToDb from "./config/dbConnection.js";
 import Razorpay from "razorpay";
-const PORT = process.env.PORT || 8080;  
+const PORT = process.env.PORT || 8080;
 
 // cloudinary config
  v2.config({

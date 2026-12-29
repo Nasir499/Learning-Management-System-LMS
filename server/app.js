@@ -21,7 +21,7 @@ const authLimiter = rateLimit({
     max: 20, // Limit each IP to 20 requests per 15 minutes
     message: {
         success: false,
-        message: "Too many requests from this IP, please try again after 15 minutes",
+        message: "Too many requests , please try again after 15 minutes",
     },
     standardHeaders: true,
     legacyHeaders: false,
@@ -53,6 +53,10 @@ app.use(morgan("dev"))
 app.use('/api/v1/user/login', authLimiter);
 app.use('/api/v1/user/register', authLimiter);
 app.use('/api/v1/user/forgot', authLimiter);
+
+// Keep-alive health check routes for uptime monitoring
+app.get('/ping', (req, res) => res.status(200).json({ success: true, message: 'pong' }));
+app.get('/api/v1/ping', (req, res) => res.status(200).json({ success: true, message: 'pong' }));
 
 //Routes
 app.use('/api/v1/user',userRoute)
