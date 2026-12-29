@@ -1,8 +1,10 @@
+import { useState } from "react"
 import toast from "react-hot-toast"
 import { useDispatch, useSelector } from "react-redux"
 import { useLocation, useNavigate } from "react-router-dom"
 
 import axiosInstance from "../../Helpers/axiosinstance"
+import { optimizeCloudinaryUrl } from "../../Helpers/imageOptimizer"
 import HomeLayout from "../../Layouts/HomeLayout"
 import { getProfile } from "../../Redux/Slices/AuthSlice"
 
@@ -23,7 +25,10 @@ function CourseDescription() {
 
     const canWatchLectures = role === "ADMIN" || isCourseCreator || isEnrolled || data?.subscription?.status === "active";
 
+    const [loading, setLoading] = useState(false);
+
     async function handleBuyCourse() {
+        if (loading) return;
         if (!data?._id) {
             toast.error("Please login to purchase this course");
             navigate("/login");
@@ -31,6 +36,7 @@ function CourseDescription() {
         }
 
         try {
+            setLoading(true);
             const keyRes = await axiosInstance.get("/payments/razorpay-key");
             const razorpayKey = keyRes?.data?.key;
 
@@ -80,6 +86,8 @@ function CourseDescription() {
             paymentObject.open();
         } catch (error) {
             toast.error(error?.response?.data?.message || "Failed to initiate course purchase");
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -91,7 +99,9 @@ function CourseDescription() {
                         <img 
                             className="w-full h-52 sm:h-64 object-cover rounded-lg shadow-lg"
                             alt="thumbnail"
-                            src={state?.thumbnail?.secure_url}
+                            src={optimizeCloudinaryUrl(state?.thumbnail?.secure_url, 1000)}
+                            loading="lazy"
+                            decoding="async"
                         />
 
                         <div className="space-y-4">
@@ -125,8 +135,12 @@ function CourseDescription() {
                                     Watch lectures
                                 </button>
                                 ) : (
-                                    <button onClick={handleBuyCourse} className="bg-yellow-600 text-lg sm:text-xl rounded-md font-bold px-5 py-3 w-full hover:bg-yellow-500 transition-all ease-in-out duration-300 cursor-pointer">
-                                        Buy Course (₹{state?.price || 499})
+                                    <button 
+                                        onClick={handleBuyCourse} 
+                                        disabled={loading}
+                                        className="bg-yellow-600 text-lg sm:text-xl rounded-md font-bold px-5 py-3 w-full hover:bg-yellow-500 transition-all ease-in-out duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        {loading ? "Processing..." : `Buy Course (₹${state?.price || 499})`}
                                     </button>
                                 )
 
