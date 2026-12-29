@@ -1,8 +1,8 @@
 {
   "status": "completed",
-  "timestamp": "2026-12-29T16:46:33.786Z",
+  "timestamp": "2026-12-29T17:20:49.522Z",
   "target": "in-process-express-app",
-  "baseUrl": "http://127.0.0.1:60843",
+  "baseUrl": "http://127.0.0.1:55716",
   "config": {
     "concurrency": 25,
     "durationSeconds": 5,
@@ -12,49 +12,49 @@
       "/api/v1/ping"
     ]
   },
-  "elapsedSeconds": 5.01,
-  "totalRequests": 10592,
-  "successfulRequests": 10592,
+  "elapsedSeconds": 5,
+  "totalRequests": 6830,
+  "successfulRequests": 6830,
   "failedRequests": 0,
   "errorRatePercent": 0,
-  "throughputRps": 2116.2,
+  "throughputRps": 1365,
   "latencyMs": {
-    "min": 5.28,
-    "mean": 11.79,
-    "p50": 11.29,
-    "p95": 15.71,
-    "p99": 18.37,
-    "max": 32.88
+    "min": 13.27,
+    "mean": 18.28,
+    "p50": 17.75,
+    "p95": 24.47,
+    "p99": 30.71,
+    "max": 43.3
   },
   "byEndpoint": {
     "/ping": {
-      "totalRequests": 5296,
-      "successfulRequests": 5296,
+      "totalRequests": 3415,
+      "successfulRequests": 3415,
       "failedRequests": 0,
       "errorRatePercent": 0,
-      "throughputRps": 1058.1,
+      "throughputRps": 682.5,
       "latencyMs": {
-        "min": 5.41,
-        "mean": 11.79,
-        "p50": 11.3,
-        "p95": 15.71,
-        "p99": 18.28,
-        "max": 32.88
+        "min": 13.27,
+        "mean": 18.27,
+        "p50": 17.74,
+        "p95": 24.43,
+        "p99": 30.74,
+        "max": 43.3
       }
     },
     "/api/v1/ping": {
-      "totalRequests": 5296,
-      "successfulRequests": 5296,
+      "totalRequests": 3415,
+      "successfulRequests": 3415,
       "failedRequests": 0,
       "errorRatePercent": 0,
-      "throughputRps": 1058.1,
+      "throughputRps": 682.5,
       "latencyMs": {
-        "min": 5.28,
-        "mean": 11.79,
-        "p50": 11.29,
-        "p95": 15.72,
-        "p99": 18.61,
-        "max": 32.72
+        "min": 13.29,
+        "mean": 18.29,
+        "p50": 17.76,
+        "p95": 24.58,
+        "p99": 30.69,
+        "max": 43.03
       }
     }
   },

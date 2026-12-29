@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "timestamp": "2026-12-29T16:11:03Z",
+  "timestamp": "2026-12-29T17:20:40.099Z",
   "cwd": "LMS(frontend)",
   "checks": {
     "lint": {
@@ -9,14 +9,13 @@
       "exitCode": 0,
       "errors": 0,
       "warnings": 1,
-      "durationMs": 2369,
-      "notes": "1 pre-existing react-hooks/exhaustive-deps warning in src/Pages/Payment/CheckOut.jsx"
+      "durationMs": 3959
     },
     "build": {
       "command": "npm run build",
       "status": "passed",
       "exitCode": 0,
-      "durationMs": 8467
+      "durationMs": 9187
     },
     "typecheck": {
       "status": "skipped",

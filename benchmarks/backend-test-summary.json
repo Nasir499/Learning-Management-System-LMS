@@ -1,6 +1,6 @@
 {
   "status": "skipped",
-  "timestamp": "2026-12-29T16:10:00Z",
+  "timestamp": "2026-12-29T17:20:26.885Z",
   "runner": null,
   "script": "echo \"Error: no test specified\" && exit 1",
   "total": 0,
@@ -9,5 +9,5 @@
   "skipped": 0,
   "passRatePercent": null,
   "durationMs": 0,
-  "reason": "No backend test suite or test runner is configured in server/package.json, and external services (MongoDB, Cloudinary, Razorpay, SMTP) are unavailable in this local sandbox."
+  "reason": "No backend test suite or test runner is configured in server/package.json, and external services (MongoDB, Cloudinary, Razorpay, SMTP) are unavailable locally."
 }
