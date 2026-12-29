@@ -31,8 +31,10 @@ function CourseList() {
    const { courseData } = useSelector((state) => state.course);
    
    useEffect(() => {
-      dispatch(getAllCourses());
-   }, [dispatch]);
+      if (!courseData || courseData.length === 0) {
+         dispatch(getAllCourses());
+      }
+   }, [dispatch, courseData]);
 
 
   return (

@@ -121,10 +121,12 @@ function AdminDashboard() {
 
 	useEffect(() => {
 		(async () => {
-			await dispatch(getAllCourses());
-			await dispatch(getStatData());
-			await dispatch(getPaymentRecords());
-			await fetchPayouts();
+			await Promise.all([
+				dispatch(getAllCourses()),
+				dispatch(getStatData()),
+				dispatch(getPaymentRecords()),
+				fetchPayouts(),
+			]);
 		})();
 	}, [dispatch]);
 
