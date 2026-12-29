@@ -63,12 +63,13 @@ function CheckOut() {
   }
 
   useEffect(() => {
-    dispatch(getRazorPayId());
-    // Only create a new subscription if one isn't already pending
-    if (!subscription_id) {
-      dispatch(purchaseCourseBundle());
-    }
-  }, [dispatch, subscription_id])
+    (async () => {
+      await dispatch(getRazorPayId());
+      if (!subscription_id) {
+        await dispatch(purchaseCourseBundle());
+      }
+    })();
+  }, [dispatch]);
   return (
     <HomeLayout>
       <form
