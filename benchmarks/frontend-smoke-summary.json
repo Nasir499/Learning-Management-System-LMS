@@ -1,0 +1,37 @@
+{
+  "status": "passed",
+  "timestamp": "2026-12-29T16:11:03Z",
+  "cwd": "LMS(frontend)",
+  "checks": {
+    "lint": {
+      "command": "npm run lint",
+      "status": "passed",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 1,
+      "durationMs": 2369,
+      "notes": "1 pre-existing react-hooks/exhaustive-deps warning in src/Pages/Payment/CheckOut.jsx"
+    },
+    "build": {
+      "command": "npm run build",
+      "status": "passed",
+      "exitCode": 0,
+      "durationMs": 8467
+    },
+    "typecheck": {
+      "status": "skipped",
+      "reason": "JavaScript/JSX project without TypeScript (no tsconfig.json or typecheck script)"
+    },
+    "smokeTest": {
+      "status": "skipped",
+      "reason": "No frontend unit/E2E test runner or smoke test script configured in LMS(frontend)/package.json"
+    }
+  },
+  "bundle": {
+    "distAssetFiles": 32,
+    "totalJsBytes": 610936,
+    "totalCssBytes": 60110,
+    "entryJsFile": "index-BPavak9h.js",
+    "entryJsBytes": 307723
+  }
+}

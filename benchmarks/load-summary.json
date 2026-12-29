@@ -1,0 +1,72 @@
+{
+  "status": "completed",
+  "timestamp": "2026-12-29T16:46:33.786Z",
+  "target": "in-process-express-app",
+  "baseUrl": "http://127.0.0.1:60843",
+  "config": {
+    "concurrency": 25,
+    "durationSeconds": 5,
+    "warmupSeconds": 1,
+    "endpoints": [
+      "/ping",
+      "/api/v1/ping"
+    ]
+  },
+  "elapsedSeconds": 5.01,
+  "totalRequests": 10592,
+  "successfulRequests": 10592,
+  "failedRequests": 0,
+  "errorRatePercent": 0,
+  "throughputRps": 2116.2,
+  "latencyMs": {
+    "min": 5.28,
+    "mean": 11.79,
+    "p50": 11.29,
+    "p95": 15.71,
+    "p99": 18.37,
+    "max": 32.88
+  },
+  "byEndpoint": {
+    "/ping": {
+      "totalRequests": 5296,
+      "successfulRequests": 5296,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "throughputRps": 1058.1,
+      "latencyMs": {
+        "min": 5.41,
+        "mean": 11.79,
+        "p50": 11.3,
+        "p95": 15.71,
+        "p99": 18.28,
+        "max": 32.88
+      }
+    },
+    "/api/v1/ping": {
+      "totalRequests": 5296,
+      "successfulRequests": 5296,
+      "failedRequests": 0,
+      "errorRatePercent": 0,
+      "throughputRps": 1058.1,
+      "latencyMs": {
+        "min": 5.28,
+        "mean": 11.79,
+        "p50": 11.29,
+        "p95": 15.72,
+        "p99": 18.61,
+        "max": 32.72
+      }
+    }
+  },
+  "skippedOrDegradedEndpoints": {
+    "/api/v1/health": {
+      "status": "degraded",
+      "httpStatus": 500,
+      "reason": "MongoDB not connected locally (mongoose.connection.readyState !== 1); returns HTTP 500 DEGRADED"
+    },
+    "/api/v1/course": {
+      "status": "skipped",
+      "reason": "Skipped because MongoDB is not connected locally"
+    }
+  }
+}
