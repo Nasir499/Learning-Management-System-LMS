@@ -33,32 +33,34 @@ function checkBackendTests() {
   const testScript = pkg?.scripts?.test || '';
   const isPlaceholder = !testScript || testScript.includes('no test specified');
 
-  const summary = isPlaceholder
-    ? {
-        status: 'skipped',
-        timestamp: new Date().toISOString(),
-        runner: null,
-        script: testScript || null,
-        total: 0,
-        passed: 0,
-        failed: 0,
-        skipped: 0,
-        passRatePercent: null,
-        durationMs: 0,
-        reason:
-          'No backend test suite or test runner is configured in server/package.json, and external services (MongoDB, Cloudinary, Razorpay, SMTP) are unavailable locally.',
-      }
-    : (() => {
-        const res = runCmd('npm test', serverDir);
-        return {
-          status: res.exitCode === 0 ? 'passed' : 'failed',
-          timestamp: new Date().toISOString(),
-          runner: 'npm test',
-          script: testScript,
-          exitCode: res.exitCode,
-          durationMs: res.durationMs,
-        };
-      })();
+  const command = isPlaceholder ? 'node --test benchmarks/backend-api.test.mjs' : 'npm test';
+  const cwd = isPlaceholder ? rootDir : serverDir;
+  const res = runCmd(command, cwd);
+  const output = `${res.stdout}\n${res.stderr}`;
+
+  const totalMatch = output.match(/#\s*tests\s+(\d+)/i);
+  const passMatch = output.match(/#\s*pass\s+(\d+)/i);
+  const failMatch = output.match(/#\s*fail\s+(\d+)/i);
+  const skipMatch = output.match(/#\s*skipped\s+(\d+)/i);
+
+  const total = totalMatch ? Number.parseInt(totalMatch[1], 10) : 0;
+  const passed = passMatch ? Number.parseInt(passMatch[1], 10) : 0;
+  const failed = failMatch ? Number.parseInt(failMatch[1], 10) : 0;
+  const skipped = skipMatch ? Number.parseInt(skipMatch[1], 10) : 0;
+
+  const summary = {
+    status: res.exitCode === 0 ? 'passed' : 'failed',
+    timestamp: new Date().toISOString(),
+    runner: isPlaceholder ? 'node --test (in-memory harness)' : 'npm test',
+    script: command,
+    exitCode: res.exitCode,
+    total,
+    passed,
+    failed,
+    skipped,
+    passRatePercent: total > 0 ? Math.round((passed / total) * 10000) / 100 : null,
+    durationMs: res.durationMs,
+  };
 
   fs.writeFileSync(
     path.join(__dirname, 'backend-test-summary.json'),

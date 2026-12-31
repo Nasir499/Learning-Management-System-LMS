@@ -3,31 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import mongoose from '../server/node_modules/mongoose/index.js';
+import { FIXTURE_IDS, startHarnessServer } from './mock-harness.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-
-// Provide non-secret placeholders if env vars are absent so importing server.js
-// (via payment.controller.js) does not throw at module load time.
-process.env.RAZORPAY_KEY_ID ||= 'rzp_test_local_benchmark';
-process.env.RAZORPAY_SECRET ||= 'rzp_secret_local_benchmark';
-process.env.PORT ||= '0';
-
-// server/server.js starts app.listen() and calls connectionToDb() on import,
-// which calls process.exit(1) if MongoDB is unavailable. Guard against that
-// only during in-process benchmark startup.
-const originalExit = process.exit.bind(process);
-let suppressDbExit = true;
-process.exit = (code = 0) => {
-  if (suppressDbExit && code === 1) {
-    return undefined;
-  }
-  return originalExit(code);
-};
-
-await import('../server/server.js');
-const { default: app } = await import('../server/app.js');
 
 function parseArgs(argv) {
   const opts = {
@@ -65,27 +44,58 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
-function requestOnce(url) {
+function requestOnce(baseUrl, spec) {
   return new Promise((resolve) => {
+    const url = new URL(`${baseUrl}${spec.path}`);
+    const payload = spec.body ? JSON.stringify(spec.body) : null;
+    const headers = {
+      ...(spec.token ? { Authorization: `Bearer ${spec.token}` } : {}),
+      ...(payload
+        ? {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(payload),
+          }
+        : {}),
+    };
+
     const start = performance.now();
-    const req = http.get(url, (res) => {
-      res.resume();
-      res.on('end', () => {
-        const latencyMs = performance.now() - start;
-        resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, statusCode: res.statusCode, latencyMs });
-      });
-    });
+    const req = http.request(
+      {
+        hostname: url.hostname,
+        port: url.port,
+        path: `${url.pathname}${url.search}`,
+        method: spec.method || 'GET',
+        headers,
+      },
+      (res) => {
+        res.resume();
+        res.on('end', () => {
+          const latencyMs = performance.now() - start;
+          resolve({
+            ok: res.statusCode >= 200 && res.statusCode < 300,
+            statusCode: res.statusCode,
+            latencyMs,
+          });
+        });
+      }
+    );
+
     req.on('error', () => {
       const latencyMs = performance.now() - start;
       resolve({ ok: false, statusCode: 0, latencyMs });
     });
+
+    if (payload) {
+      req.write(payload);
+    }
+    req.end();
   });
 }
 
-async function runLoadPhase(baseUrl, endpoints, concurrency, durationSec) {
+async function runLoadPhase(baseUrl, endpointSpecs, concurrency, durationSec) {
   const latencies = [];
   const perEndpoint = Object.fromEntries(
-    endpoints.map((ep) => [ep, { requests: 0, ok: 0, errors: 0, latencies: [] }])
+    endpointSpecs.map((spec) => [spec.key, { requests: 0, ok: 0, errors: 0, latencies: [] }])
   );
   const deadline = performance.now() + durationSec * 1000;
   let seq = 0;
@@ -93,11 +103,11 @@ async function runLoadPhase(baseUrl, endpoints, concurrency, durationSec) {
   const phaseStart = performance.now();
   async function worker() {
     while (performance.now() < deadline) {
-      const ep = endpoints[seq % endpoints.length];
+      const spec = endpointSpecs[seq % endpointSpecs.length];
       seq += 1;
-      const res = await requestOnce(`${baseUrl}${ep}`);
+      const res = await requestOnce(baseUrl, spec);
       latencies.push(res.latencyMs);
-      const bucket = perEndpoint[ep];
+      const bucket = perEndpoint[spec.key];
       bucket.requests += 1;
       bucket.latencies.push(res.latencyMs);
       if (res.ok) bucket.ok += 1;
@@ -132,8 +142,8 @@ async function runLoadPhase(baseUrl, endpoints, concurrency, durationSec) {
   const totalErr = Object.values(perEndpoint).reduce((a, b) => a + b.errors, 0);
 
   const byEndpoint = {};
-  for (const [ep, b] of Object.entries(perEndpoint)) {
-    byEndpoint[ep] = summarize(b.latencies, b.requests, b.ok, b.errors, elapsedSec);
+  for (const [key, b] of Object.entries(perEndpoint)) {
+    byEndpoint[key] = summarize(b.latencies, b.requests, b.ok, b.errors, elapsedSec);
   }
 
   return {
@@ -145,69 +155,104 @@ async function runLoadPhase(baseUrl, endpoints, concurrency, durationSec) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  let server = null;
-  let baseUrl = opts.baseUrl;
-
-  if (!baseUrl) {
-    server = await new Promise((resolve) => {
-      const s = app.listen(0, '127.0.0.1', () => resolve(s));
-    });
-    const addr = server.address();
-    baseUrl = `http://127.0.0.1:${addr.port}`;
-  }
+  const harness = opts.baseUrl ? null : await startHarnessServer();
+  const baseUrl = opts.baseUrl || harness.baseUrl;
+  const tokens = harness ? harness.tokens : {};
+  const dbConnected = harness ? harness.dbConnected : true;
 
   try {
-    const endpoints = ['/ping', '/api/v1/ping'];
-    const dbConnected = mongoose.connection.readyState === 1;
-    const healthProbe = await requestOnce(`${baseUrl}/api/v1/health`);
+    const endpointSpecs = [
+      {
+        key: 'GET /api/v1/course',
+        method: 'GET',
+        path: '/api/v1/course',
+      },
+      {
+        key: 'GET /api/v1/course/:id',
+        method: 'GET',
+        path: `/api/v1/course/${FIXTURE_IDS.courseId}`,
+        token: tokens.subscriberToken,
+      },
+      {
+        key: 'GET /api/v1/user/me',
+        method: 'GET',
+        path: '/api/v1/user/me',
+        token: tokens.subscriberToken,
+      },
+      {
+        key: 'GET /api/v1/admin/stats/users',
+        method: 'GET',
+        path: '/api/v1/admin/stats/users',
+        token: tokens.adminToken,
+      },
+      {
+        key: 'GET /api/v1/payments',
+        method: 'GET',
+        path: '/api/v1/payments',
+        token: tokens.adminToken,
+      },
+      {
+        key: 'GET /api/v1/payments/admin/payouts',
+        method: 'GET',
+        path: '/api/v1/payments/admin/payouts',
+        token: tokens.adminToken,
+      },
+      {
+        key: 'POST /api/v1/payments/course-order/:courseId',
+        method: 'POST',
+        path: `/api/v1/payments/course-order/${FIXTURE_IDS.courseId}`,
+        token: tokens.subscriberToken,
+      },
+      {
+        key: 'POST /api/v1/cloudinary/sign',
+        method: 'POST',
+        path: '/api/v1/cloudinary/sign',
+        token: tokens.adminToken,
+        body: { folder: 'lms-bench' },
+      },
+    ];
 
     if (opts.warmupSec > 0) {
-      await runLoadPhase(baseUrl, endpoints, Math.min(5, opts.concurrency), opts.warmupSec);
+      await runLoadPhase(baseUrl, endpointSpecs, Math.min(5, opts.concurrency), opts.warmupSec);
     }
 
-    const measured = await runLoadPhase(baseUrl, endpoints, opts.concurrency, opts.durationSec);
+    const measured = await runLoadPhase(baseUrl, endpointSpecs, opts.concurrency, opts.durationSec);
 
     const summary = {
       status: 'completed',
       timestamp: new Date().toISOString(),
       target: opts.baseUrl ? 'external' : 'in-process-express-app',
+      persistenceMode: dbConnected ? 'live-mongodb' : 'in-memory-mongoose-mock',
       baseUrl,
       config: {
         concurrency: opts.concurrency,
         durationSeconds: opts.durationSec,
         warmupSeconds: opts.warmupSec,
-        endpoints,
+        endpoints: endpointSpecs.map((e) => e.key),
       },
       elapsedSeconds: measured.elapsedSeconds,
       ...measured.aggregate,
       byEndpoint: measured.byEndpoint,
-      skippedOrDegradedEndpoints: {
-        '/api/v1/health': {
-          status: dbConnected ? 'healthy' : 'degraded',
-          httpStatus: healthProbe.statusCode,
-          reason: dbConnected
-            ? 'MongoDB connected'
-            : 'MongoDB not connected locally (mongoose.connection.readyState !== 1); returns HTTP 500 DEGRADED',
-        },
-        '/api/v1/course': {
-          status: dbConnected ? 'available' : 'skipped',
-          reason: dbConnected
-            ? 'MongoDB connected'
-            : 'Skipped because MongoDB is not connected locally',
-        },
-      },
+      excludedEndpoints: [
+        '/ping',
+        '/api/v1/ping',
+        '/api/v1/health',
+        '/api/v1/contact',
+        '/api/v1/payments/razorpay-key',
+      ],
+      exclusionReason: 'Ping and basic/unessential endpoints intentionally skipped.',
     };
 
     fs.mkdirSync(path.dirname(opts.outPath), { recursive: true });
     fs.writeFileSync(opts.outPath, `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
-    console.log(`Load benchmark complete: ${summary.totalRequests} reqs, ${summary.throughputRps} RPS, p50=${summary.latencyMs.p50}ms, p95=${summary.latencyMs.p95}ms, p99=${summary.latencyMs.p99}ms, errors=${summary.errorRatePercent}%`);
+    console.log(
+      `Load benchmark complete: ${summary.totalRequests} reqs, ${summary.throughputRps} RPS, p50=${summary.latencyMs.p50}ms, p95=${summary.latencyMs.p95}ms, p99=${summary.latencyMs.p99}ms, errors=${summary.errorRatePercent}%`
+    );
   } finally {
-    suppressDbExit = false;
-    process.exit = originalExit;
-    if (server) {
-      await new Promise((resolve) => server.close(resolve));
+    if (harness) {
+      await harness.close();
     }
-    originalExit(0);
+    process.exit(0);
   }
 }
 
