@@ -1,3 +1,4 @@
+import http from 'node:http';
 import mongoose from '../server/node_modules/mongoose/index.js';
 import jwt from '../server/node_modules/jsonwebtoken/index.js';
 
@@ -24,8 +25,26 @@ process.exit = (code = 0) => {
   return originalExit(code);
 };
 
+// Prevent server/server.js from leaving a stray listening socket open or hanging
+// on mongoose.connect() when imported to initialize `razorpay` and `cloudinary`.
+const originalServerListen = http.Server.prototype.listen;
+const originalMongooseConnect = mongoose.connect.bind(mongoose);
+const strayServers = [];
+http.Server.prototype.listen = function (...args) {
+  strayServers.push(this);
+  return originalServerListen.apply(this, args);
+};
+mongoose.connect = async () => ({ connection: { host: 'in-memory-mock' } });
+
 const { razorpay } = await import('../server/server.js');
 const { default: app } = await import('../server/app.js');
+
+http.Server.prototype.listen = originalServerListen;
+mongoose.connect = originalMongooseConnect;
+for (const s of strayServers) {
+  s.close();
+}
+
 const { default: User } = await import('../server/models/user.model.js');
 const { default: Course } = await import('../server/models/course.model.js');
 const { default: Payment } = await import('../server/models/payment.model.js');
