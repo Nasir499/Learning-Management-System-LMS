@@ -231,6 +231,27 @@ The frontend Vite development server will start at `http://localhost:5173`.
 
 ---
 
+## 🧪 Verification & Benchmark Results
+
+Run the full verification and load-benchmark suite from the repository root:
+
+```bash
+node benchmarks/run-all.mjs
+```
+
+Latest measured results (`2026-12-31`, Node.js `v22.20.0`, Windows; see [`benchmarks/README.md`](benchmarks/README.md) for per-endpoint breakdown):
+
+| Suite | Status | Key Metrics |
+| :--- | :--- | :--- |
+| **Backend Essential API Tests** (`node --test benchmarks/backend-api.test.mjs`) | **Passed** | `8/8` passed (`100%`, `2468 ms`) using in-process Express + in-memory Mongoose/Razorpay mocks and real JWT/RBAC middleware |
+| **Frontend ESLint** (`npm run lint`) | **Passed** | `0` errors, `1` pre-existing warning (`5254 ms`) |
+| **Frontend Vite Build** (`npm run build`) | **Passed** | `32` asset files (`610,936 B` JS, `60,110 B` CSS, `7532 ms`) |
+| **API Load Benchmark** (`concurrency=25`, `duration=5s`, `warmup=1s`) | **Completed** | `7,180` requests across 8 essential APIs, `1,432.85` RPS, `0%` errors, `p50=16.7 ms`, `p95=22.85 ms`, `p99=30.14 ms` |
+
+> Ping and basic/unessential endpoints (`/ping`, `/api/v1/ping`, `/api/v1/health`, `/api/v1/contact`, `/api/v1/payments/razorpay-key`) are excluded from the load benchmark.
+
+---
+
 ## 🛡️ License
 
 Distributed under the MIT License. See `LICENSE` for more information.
